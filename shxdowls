@@ -1,0 +1,527 @@
+-- Serviços do Roblox
+local HttpService = game:GetService("HttpService")
+local LocalPlayer = game:GetService("Players").LocalPlayer
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local PlaceId = game.PlaceId
+
+-- Nome do arquivo de salvamento para o Delta
+local ARQUIVO_SALVAMENTO = "shxdowls_waypoints_" .. PlaceId .. ".json"
+
+-- Interface Principal
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Parent = game:GetService("CoreGui")
+
+-- Botão de Minimizar/Abrir (Flutuante e Arrastável)
+local MainToggle = Instance.new("TextButton")
+local MainToggleCorner = Instance.new("UICorner")
+MainToggle.Name = "MainToggle"
+MainToggle.Parent = ScreenGui
+MainToggle.Size = UDim2.new(0, 100, 0, 40)
+MainToggle.Position = UDim2.new(0.05, 0, 0.2, 0)
+MainToggle.BackgroundColor3 = Color3.fromRGB(110, 30, 180)
+MainToggle.Text = "shxdowls"
+MainToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+MainToggle.Font = Enum.Font.SourceSansBold
+MainToggle.TextSize = 18
+MainToggle.Active = true
+MainToggle.Draggable = true
+MainToggleCorner.CornerRadius = UDim.new(0, 8)
+MainToggleCorner.Parent = MainToggle
+
+-- Painel Principal (Aumentado para caber os novos recursos e arrastável)
+local MainFrame = Instance.new("Frame")
+local MainFrameCorner = Instance.new("UICorner")
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.Size = UDim2.new(0, 340, 0, 550)
+MainFrame.Position = UDim2.new(0.05, 0, 0.28, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(25, 15, 40)
+MainFrame.Visible = false
+MainFrame.Active = true
+MainFrame.Draggable = true 
+MainFrameCorner.CornerRadius = UDim.new(0, 12)
+MainFrameCorner.Parent = MainFrame
+
+-- Título do Painel
+local Title = Instance.new("TextLabel")
+Title.Parent = MainFrame
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.Text = "shxdowls Hub"
+Title.TextColor3 = Color3.fromRGB(200, 150, 255)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 20
+Title.BackgroundTransparency = 1
+
+-- Container de Rolagem Geral (Para os botões não saírem do menu)
+local MenuScroll = Instance.new("ScrollingFrame")
+MenuScroll.Parent = MainFrame
+MenuScroll.Size = UDim2.new(1, -20, 1, -50)
+MenuScroll.Position = UDim2.new(0, 10, 0, 40)
+MenuScroll.BackgroundTransparency = 1
+MenuScroll.ScrollBarThickness = 4
+MenuScroll.CanvasSize = UDim2.new(0, 0, 0, 680) -- Altura interna para rolar os comandos
+
+-- --- [ SEÇÃO WAYPOINTS ] ---
+local WpTitle = Instance.new("TextLabel")
+WpTitle.Parent = MenuScroll
+WpTitle.Size = UDim2.new(1, 0, 0, 25)
+WpTitle.Text = "-- WAYPOINTS --"
+WpTitle.TextColor3 = Color3.fromRGB(150, 100, 220)
+WpTitle.Font = Enum.Font.SourceSansBold
+WpTitle.TextSize = 14
+WpTitle.BackgroundTransparency = 1
+
+local WaypointList = Instance.new("ScrollingFrame")
+WaypointList.Parent = MenuScroll
+WaypointList.Size = UDim2.new(1, 0, 0, 120)
+WaypointList.Position = UDim2.new(0, 0, 0, 25)
+WaypointList.BackgroundColor3 = Color3.fromRGB(15, 10, 25)
+WaypointList.CanvasSize = UDim2.new(0, 0, 0, 0)
+WaypointList.ScrollBarThickness = 4
+local ListLayout = Instance.new("UIListLayout")
+ListLayout.Parent = WaypointList
+ListLayout.Padding = UDim.new(0, 5)
+
+local AddWaypointBtn = Instance.new("TextButton")
+local AddCorner = Instance.new("UICorner")
+AddWaypointBtn.Parent = MenuScroll
+AddWaypointBtn.Size = UDim2.new(1, 0, 0, 35)
+AddWaypointBtn.Position = UDim2.new(0, 0, 0, 150)
+AddWaypointBtn.BackgroundColor3 = Color3.fromRGB(140, 50, 230)
+AddWaypointBtn.Text = "+ Criar Waypoint"
+AddWaypointBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+AddWaypointBtn.Font = Enum.Font.SourceSansBold
+AddWaypointBtn.TextSize = 16
+AddCorner.CornerRadius = UDim.new(0, 6)
+AddCorner.Parent = AddWaypointBtn
+
+-- --- [ SEÇÃO TRAPAÇAS / MODS ] ---
+local ModsTitle = Instance.new("TextLabel")
+ModsTitle.Parent = MenuScroll
+ModsTitle.Size = UDim2.new(1, 0, 0, 25)
+ModsTitle.Position = UDim2.new(0, 0, 0, 195)
+ModsTitle.Text = "-- MODIFICAÇÕES --"
+ModsTitle.TextColor3 = Color3.fromRGB(150, 100, 220)
+ModsTitle.Font = Enum.Font.SourceSansBold
+ModsTitle.TextSize = 14
+ModsTitle.BackgroundTransparency = 1
+
+local FreezeBtn = Instance.new("TextButton")
+local FreezeCorner = Instance.new("UICorner")
+FreezeBtn.Parent = MenuScroll
+FreezeBtn.Size = UDim2.new(1, 0, 0, 35)
+FreezeBtn.Position = UDim2.new(0, 0, 0, 220)
+FreezeBtn.BackgroundColor3 = Color3.fromRGB(60, 30, 100)
+FreezeBtn.Text = "Travar: OFF"
+FreezeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+FreezeBtn.Font = Enum.Font.SourceSansBold
+FreezeBtn.TextSize = 16
+FreezeCorner.CornerRadius = UDim.new(0, 6)
+FreezeCorner.Parent = FreezeBtn
+
+local NoclipBtn = Instance.new("TextButton")
+local NoclipCorner = Instance.new("UICorner")
+NoclipBtn.Parent = MenuScroll
+NoclipBtn.Size = UDim2.new(1, 0, 0, 35)
+NoclipBtn.Position = UDim2.new(0, 0, 0, 260)
+NoclipBtn.BackgroundColor3 = Color3.fromRGB(60, 30, 100)
+NoclipBtn.Text = "Noclip: OFF"
+NoclipBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+NoclipBtn.Font = Enum.Font.SourceSansBold
+NoclipBtn.TextSize = 16
+NoclipCorner.CornerRadius = UDim.new(0, 6)
+NoclipCorner.Parent = NoclipBtn
+
+local FloatBtn = Instance.new("TextButton")
+local FloatCorner = Instance.new("UICorner")
+FloatBtn.Parent = MenuScroll
+FloatBtn.Size = UDim2.new(1, 0, 0, 35)
+FloatBtn.Position = UDim2.new(0, 0, 0, 300)
+FloatBtn.BackgroundColor3 = Color3.fromRGB(60, 30, 100)
+FloatBtn.Text = "Float: OFF"
+FloatBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+FloatBtn.Font = Enum.Font.SourceSansBold
+FloatBtn.TextSize = 16
+FloatCorner.CornerRadius = UDim.new(0, 6)
+FloatCorner.Parent = FloatBtn
+
+local EspBtn = Instance.new("TextButton")
+local EspCorner = Instance.new("UICorner")
+EspBtn.Parent = MenuScroll
+EspBtn.Size = UDim2.new(1, 0, 0, 35)
+EspBtn.Position = UDim2.new(0, 0, 0, 340)
+EspBtn.BackgroundColor3 = Color3.fromRGB(60, 30, 100)
+EspBtn.Text = "ESP Skeleto: OFF"
+EspBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+EspBtn.Font = Enum.Font.SourceSansBold
+EspBtn.TextSize = 16
+EspCorner.CornerRadius = UDim.new(0, 6)
+EspCorner.Parent = EspBtn
+
+local SpeedInput = Instance.new("TextBox")
+local SpeedCorner = Instance.new("UICorner")
+SpeedInput.Parent = MenuScroll
+SpeedInput.Size = UDim2.new(1, 0, 0, 35)
+SpeedInput.Position = UDim2.new(0, 0, 0, 380)
+SpeedInput.BackgroundColor3 = Color3.fromRGB(45, 30, 70)
+SpeedInput.Text = "500"
+SpeedInput.TextColor3 = Color3.fromRGB(0, 255, 150)
+SpeedInput.Font = Enum.Font.SourceSansBold
+SpeedInput.TextSize = 16
+SpeedCorner.CornerRadius = UDim.new(0, 6)
+SpeedCorner.Parent = SpeedInput
+
+-- --- [ SEÇÃO TELEPORTE DE PLAYERS ] ---
+local TpTitle = Instance.new("TextLabel")
+TpTitle.Parent = MenuScroll
+TpTitle.Size = UDim2.new(1, 0, 0, 25)
+TpTitle.Position = UDim2.new(0, 0, 0, 425)
+TpTitle.Text = "-- TELEPORTE JOGADORES --"
+TpTitle.TextColor3 = Color3.fromRGB(150, 100, 220)
+TpTitle.Font = Enum.Font.SourceSansBold
+TpTitle.TextSize = 14
+TpTitle.BackgroundTransparency = 1
+
+local RefreshPlayersBtn = Instance.new("TextButton")
+local RefreshCorner = Instance.new("UICorner")
+RefreshPlayersBtn.Parent = MenuScroll
+RefreshPlayersBtn.Size = UDim2.new(1, 0, 0, 30)
+RefreshPlayersBtn.Position = UDim2.new(0, 0, 0, 450)
+RefreshPlayersBtn.BackgroundColor3 = Color3.fromRGB(110, 30, 180)
+RefreshPlayersBtn.Text = "🔄 Atualizar Lista de Players"
+RefreshPlayersBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+RefreshPlayersBtn.Font = Enum.Font.SourceSansBold
+RefreshPlayersBtn.TextSize = 14
+RefreshCorner.CornerRadius = UDim.new(0, 6)
+RefreshCorner.Parent = RefreshPlayersBtn
+
+local PlayerListFrame = Instance.new("ScrollingFrame")
+PlayerListFrame.Parent = MenuScroll
+PlayerListFrame.Size = UDim2.new(1, 0, 0, 150)
+PlayerListFrame.Position = UDim2.new(0, 0, 0, 485)
+PlayerListFrame.BackgroundColor3 = Color3.fromRGB(15, 10, 25)
+PlayerListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+PlayerListFrame.ScrollBarThickness = 4
+local PlayerListLayout = Instance.new("UIListLayout")
+PlayerListLayout.Parent = PlayerListFrame
+PlayerListLayout.Padding = UDim.new(0, 4)
+
+
+-- ========================================================
+--                  LÓGICA DE FUNCIONAMENTO
+-- ========================================================
+
+local waypointsSalvos = {}
+local noclipAtivo = false
+local floatAtivo = false
+local espAtivo = false
+local travado = false
+local posicaoFixa = nil
+local conexaoLoopFreeze = nil
+
+-- Função para Salvar no dispositivo
+local function salvarNoDispositivo()
+    if writefile then
+        local dadosParaSalvar = {}
+        for nome, cframe in pairs(waypointsSalvos) do
+            dadosParaSalvar[nome] = {cframe:GetComponents()}
+        end
+        writefile(ARQUIVO_SALVAMENTO, HttpService:JSONEncode(dadosParaSalvar))
+    end
+end
+
+-- Abrir e fechar aba
+MainToggle.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
+-- Encontrar o menor número de Waypoint disponível
+local function obterProximoNumeroDisponivel()
+    local numero = 1
+    while true do
+        if not waypointsSalvos["Waypoint " .. numero] then
+            return numero
+        end
+        numero = numero + 1
+    end
+end
+
+-- Criar os elementos visuais do Waypoint
+local function criarBotaoWaypointVisual(nome, cframe)
+    local Container = Instance.new("Frame")
+    local ContainerCorner = Instance.new("UICorner")
+    local WpBtn = Instance.new("TextButton")
+    local DelBtn = Instance.new("TextButton")
+    local DelCorner = Instance.new("UICorner")
+
+    Container.Name = nome
+    Container.Size = UDim2.new(1, -8, 0, 35)
+    Container.BackgroundColor3 = Color3.fromRGB(50, 25, 90)
+    Container.Parent = WaypointList
+    ContainerCorner.CornerRadius = UDim.new(0, 6)
+    ContainerCorner.Parent = Container
+
+    WpBtn.Size = UDim2.new(1, -45, 1, 0)
+    WpBtn.Position = UDim2.new(0, 8, 0, 0)
+    WpBtn.BackgroundTransparency = 1
+    WpBtn.Text = nome
+    WpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    WpBtn.Font = Enum.Font.SourceSansBold
+    WpBtn.TextSize = 15
+    WpBtn.TextXAlignment = Enum.TextXAlignment.Left
+    WpBtn.Parent = Container
+
+    DelBtn.Size = UDim2.new(0, 30, 0, 25)
+    DelBtn.Position = UDim2.new(1, -35, 0.5, -12)
+    DelBtn.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+    DelBtn.Text = "X"
+    DelBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    DelBtn.Font = Enum.Font.SourceSansBold
+    DelBtn.TextSize = 14
+    DelBtn.Parent = Container
+    DelCorner.CornerRadius = UDim.new(0, 4)
+    DelCorner.Parent = DelBtn
+
+    WpBtn.MouseButton1Click:Connect(function()
+        local Character = LocalPlayer.Character
+        if Character and Character:FindFirstChild("HumanoidRootPart") then
+            Character.HumanoidRootPart.CFrame = waypointsSalvos[nome]
+        end
+    end)
+
+    DelBtn.MouseButton1Click:Connect(function()
+        waypointsSalvos[nome] = nil
+        Container:Destroy()
+        salvarNoDispositivo()
+        WaypointList.CanvasSize = UDim2.new(0, 0, 0, ListLayout.AbsoluteContentSize.Y)
+    end)
+
+    WaypointList.CanvasSize = UDim2.new(0, 0, 0, ListLayout.AbsoluteContentSize.Y)
+end
+
+-- Carregar os dados salvos
+local function carregarDadosSalvos()
+    if readfile and isfile and isfile(ARQUIVO_SALVAMENTO) then
+        local sucesso, conteudo = pcall(readfile, ARQUIVO_SALVAMENTO)
+        if sucesso then
+            local dadosCarregados = HttpService:JSONDecode(conteudo)
+            local chavesOrdenadas = {}
+            for nome in pairs(dadosCarregados) do table.insert(chavesOrdenadas, nome) end
+            table.sort(chavesOrdenadas, function(a, b)
+                return tonumber(a:match("%d+")) < tonumber(b:match("%d+"))
+            end)
+            for _, nome in ipairs(chavesOrdenadas) do
+                local tabelaCFrame = dadosCarregados[nome]
+                local cframeRecriado = CFrame.new(unpack(tabelaCFrame))
+                waypointsSalvos[nome] = cframeRecriated
+                waypointsSalvos[nome] = cframeRecriado
+                criarBotaoWaypointVisual(nome, cframeRecriado)
+            end
+        end
+    end
+end
+
+AddWaypointBtn.MouseButton1Click:Connect(function()
+    local Character = LocalPlayer.Character
+    if not Character or not Character:FindFirstChild("HumanoidRootPart") then return end
+    local proximoNumero = obterProximoNumeroDisponivel()
+    local nomeAtual = "Waypoint " .. proximoNumero
+    local posicaoAtual = Character.HumanoidRootPart.CFrame
+    waypointsSalvos[nomeAtual] = posicaoAtual
+    criarBotaoWaypointVisual(nomeAtual, posicaoAtual)
+    salvarNoDispositivo() 
+end)
+
+-- --- [ CONTROLES DAS NOVAS MODIFICAÇÕES ] ---
+
+-- Noclip
+NoclipBtn.MouseButton1Click:Connect(function()
+    noclipAtivo = not noclipAtivo
+    NoclipBtn.Text = "Noclip: " .. (noclipAtivo and "ON" or "OFF")
+    NoclipBtn.BackgroundColor3 = noclipAtivo and Color3.fromRGB(140, 50, 230) or Color3.fromRGB(60, 30, 100)
+end)
+
+-- Float
+FloatBtn.MouseButton1Click:Connect(function()
+    floatAtivo = not floatAtivo
+    FloatBtn.Text = "Float: " .. (floatAtivo and "ON" or "OFF")
+    FloatBtn.BackgroundColor3 = floatAtivo and Color3.fromRGB(140, 50, 230) or Color3.fromRGB(60, 30, 100)
+end)
+
+-- Loops de Física (Noclip / Float)
+RunService.Stepped:Connect(function()
+    local Character = LocalPlayer.Character
+    if not Character then return end
+    
+    if noclipAtivo then
+        for _, part in pairs(Character:GetDescendants()) do
+            if part:IsA("BasePart") then part.CanCollide = false end
+        end
+    end
+    
+    if floatAtivo and Character:FindFirstChild("HumanoidRootPart") then
+        Character.HumanoidRootPart.Velocity = Vector3.new(Character.HumanoidRootPart.Velocity.X, 0, Character.HumanoidRootPart.Velocity.Z)
+    end
+end)
+
+-- Travar (Anti-Buraco Negro)
+FreezeBtn.MouseButton1Click:Connect(function()
+    local Character = LocalPlayer.Character
+    if not Character or not Character:FindFirstChild("HumanoidRootPart") then return end
+    
+    travado = not travado
+    if travado then
+        posicaoFixa = Character.HumanoidRootPart.CFrame
+        Character.HumanoidRootPart.Velocity = Vector3.new(0, 0, 0)
+        Character.HumanoidRootPart.Anchored = true
+        
+        conexaoLoopFreeze = RunService.Heartbeat:Connect(function()
+            if Character and Character:FindFirstChild("HumanoidRootPart") and travado and posicaoFixa then
+                Character.HumanoidRootPart.CFrame = posicaoFixa
+                Character.HumanoidRootPart.Velocity = Vector3.new(0, 0, 0)
+            end
+        end)
+        FreezeBtn.Text = "Travar: ON"
+        FreezeBtn.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+    else
+        if conexaoLoopFreeze then conexaoLoopFreeze:Disconnect() end
+        Character.HumanoidRootPart.Anchored = false
+        FreezeBtn.Text = "Travar: OFF"
+        FreezeBtn.BackgroundColor3 = Color3.fromRGB(60, 30, 100)
+    end
+end)
+
+-- Speed Ajustável
+RunService.RenderStepped:Connect(function()
+    local Character = LocalPlayer.Character
+    if Character and Character:FindFirstChild("Humanoid") then
+        local valorSpeed = tonumber(SpeedInput.Text)
+        if valorSpeed then
+            Character.Humanoid.WalkSpeed = valorSpeed
+        end
+    end
+end)
+
+-- --- [ SISTEMA DE ESP SKELETO PURPLE ] ---
+EspBtn.MouseButton1Click:Connect(function()
+    espAtivo = not espAtivo
+    EspBtn.Text = "ESP Skeleto: " .. (espAtivo and "ON" or "OFF")
+    EspBtn.BackgroundColor3 = espAtivo and Color3.fromRGB(140, 50, 230) or Color3.fromRGB(60, 30, 100)
+end)
+
+-- Atualização e Criação do ESP Roxo Estilizado
+local function aplicarESP(player)
+    local char = player.Character
+    if not char then return end
+
+    -- Criando ou Atualizando a Billboard para Nome e Distância
+    local bgu = char:FindFirstChild("shx_EspTag")
+    if not bgu then
+        bgu = Instance.new("BillboardGui")
+        bgu.Name = "shx_EspTag"
+        bgu.AlwaysOnTop = true
+        bgu.Size = UDim2.new(0, 200, 0, 50)
+        bgu.StudsOffset = Vector3.new(0, 3.5, 0)
+        
+        local lbl = Instance.new("TextLabel", bgu)
+        lbl.Name = "InfoLabel"
+        lbl.Size = UDim2.new(1, 0, 1, 0)
+        lbl.BackgroundTransparency = 1
+        lbl.TextColor3 = Color3.fromRGB(200, 100, 255) -- Texto Roxo
+        lbl.Font = Enum.Font.SourceSansBold
+        lbl.TextSize = 14
+        lbl.TextStrokeTransparency = 0 -- Borda preta para ler de longe
+        bgu.Parent = char
+    end
+
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local meuHrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if hrp and meuHrp and bgu:FindFirstChild("InfoLabel") then
+        local distancia = math.floor((meuHrp.Position - hrp.Position).Magnitude)
+        bgu.InfoLabel.Text = player.Name .. " [" .. distancia .. "m]"
+    end
+
+    -- Criação do Efeito de Skeleto/Outline Neon Purple usando Highlight
+    local hl = char:FindFirstChild("shx_Highlight")
+    if not hl then
+        hl = Instance.new("Highlight")
+        hl.Name = "shx_Highlight"
+        hl.FillColor = Color3.fromRGB(80, 10, 150) -- Roxo escuro interno
+        hl.FillTransparency = 0.75 -- Quase transparente por dentro
+        hl.OutlineColor = Color3.fromRGB(200, 0, 255) -- Roxo Neon por fora (Efeito Skeleto)
+        hl.OutlineTransparency = 0
+        hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop -- Funciona além de 10000m
+        hl.Parent = char
+    end
+end
+
+local function removerESP(player)
+    if player.Character then
+        local tag = player.Character:FindFirstChild("shx_EspTag")
+        local hl = player.Character:FindFirstChild("shx_Highlight")
+        if tag then tag:Destroy() end
+        if hl then hl:Destroy() end
+    end
+end
+
+RunService.RenderStepped:Connect(function()
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then
+            if espAtivo then
+                aplicarESP(p)
+            else
+                removerESP(p)
+            end
+        end
+    end
+end)
+
+-- --- [ LISTA E SELECT DE JOGADORES (TP) ] ---
+local function atualizarListaJogadores()
+    PlayerListFrame:ClearAllChildren()
+    
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then
+            local RowContainer = Instance.new("Frame")
+            local RowCorner = Instance.new("UICorner")
+            RowContainer.Size = UDim2.new(1, -8, 0, 35)
+            RowContainer.BackgroundColor3 = Color3.fromRGB(45, 25, 75)
+            RowContainer.Parent = PlayerListFrame
+            RowCorner.CornerRadius = UDim.new(0, 6)
+            RowCorner.Parent = RowContainer
+
+            local NameLabel = Instance.new("TextLabel")
+            NameLabel.Size = UDim2.new(0, 170, 1, 0)
+            NameLabel.Position = UDim2.new(0, 8, 0, 0)
+            NameLabel.BackgroundTransparency = 1
+            NameLabel.Text = p.Name
+            NameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+            NameLabel.Font = Enum.Font.SourceSansBold
+            NameLabel.TextSize = 14
+            NameLabel.TextXAlignment = Enum.TextXAlignment.Left
+            NameLabel.Parent = RowContainer
+
+            local TpPlayerBtn = Instance.new("TextButton")
+            local TpPlayerCorner = Instance.new("UICorner")
+            TpPlayerBtn.Size = UDim2.new(0, 50, 0, 25)
+            TpPlayerBtn.Position = UDim2.new(1, -60, 0.5, -12)
+            TpPlayerBtn.BackgroundColor3 = Color3.fromRGB(110, 30, 180)
+            TpPlayerBtn.Text = "Ir Até"
+            TpPlayerBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+            TpPlayerBtn.Font = Enum.Font.SourceSansBold
+            TpPlayerBtn.TextSize = 12
+            TpPlayerBtn.Parent = RowContainer
+            TpPlayerCorner.CornerRadius = UDim.new(0, 4)
+            TpPlayerCorner.Parent = TpPlayerBtn
+
+            TpPlayerBtn.MouseButton1Click:Connect(function()
+                local meuChar = LocalPlayer.Character
+                local alvoChar = p.Character
+                if meuChar and meuChar:FindFirstChild("HumanoidRootPart") and alvoChar and alvoChar:FindFirstChild("HumanoidRootPart") then
+                    meuChar.HumanoidRootPart.CFrame = alvoChar.HumanoidRootPart.CFrame * CFrame.new(0, 2, 0)
+                end
+            end)
+        end
+    end
+    PlayerListFrame.CanvasSize = UDim2.new(0, 0, 0, Player
